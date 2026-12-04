@@ -26,7 +26,9 @@ def audit(n_paths=4096, finest=128, seed=2026):
             drift = (sigma*integral).sum(axis=0)
             log_discount -= f[:, k]*dt
             f[:, k:] += drift*dt + increments[:, k, :] @ sigma
-        bond = np.exp(-np.trapz(f[:, n:], T[n:], axis=1))
+        tail = f[:, n:]
+        integral = np.sum(0.5 * (tail[:, 1:] + tail[:, :-1]) * np.diff(T[n:]), axis=1)
+        bond = np.exp(-integral)
         discounted = np.exp(log_discount)*bond
         target = np.exp(-rate*maturity)
         se = discounted.std(ddof=1)/np.sqrt(n_paths)
