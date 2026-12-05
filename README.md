@@ -2,7 +2,7 @@
 
 **An open, reproducible research platform for interest-rate modelling, numerical validation, and eventual neural pricing under the Heath–Jarrow–Morton framework.**
 
-> **Status: Stage 1 — mathematical and simulation foundations.** This is not yet a validated derivative pricer, neural solver, or published research result.
+> **Status: research prototype — Gaussian HJM European derivatives with tested analytical and Monte Carlo benchmarks.** Not a calibrated production pricer or published research result.
 
 ## What exists today
 
@@ -19,6 +19,8 @@
 - Independent Ho-Lee constant-volatility benchmark of the original Euler forward-rate simulator, including an exact formula for its first-order drift bias.
 - Exact Ho-Lee risk-neutral short-rate paths and Brownian-bridge-integrated money-market discount factors, with discounted bond martingale tests.
 - Single-period caplet and floorlet valuation via equivalent zero-coupon bond options, including parity and volatility checks.
+- European payer/receiver swaptions via exact joint terminal Gaussian Monte Carlo and one-factor Jamshidian benchmark.
+- Experimental neural bond-option baselines; accuracy and monotonicity trade-offs remain under investigation.
 - Research protocol describing numerical baselines and failure modes.
 
 ## Quick start
@@ -61,15 +63,15 @@ For the first benchmark, factor volatility is `sigma_i(t,T) = a_i exp(-b_i(T-t))
 | Stage | Objective | Status |
 | --- | --- | --- |
 | 1 | HJM drift, forward curves, simulation and tests | Initial implementation |
-| 2 | Analytical Gaussian bond-option reference | Initial implementation (tests pending) |
-| 2b | Forward-measure Monte Carlo statistical audit | Implemented (CI pending) |
-| 2c | Analytic parallel-forward DV01 and finite-difference audit | Implemented (CI pending) |
-| 2d | S-forward-measure forward-bond martingale audit | Implemented (CI pending) |
-| 2e | Risk-neutral terminal discount-factor/bond consistency audit | Implemented (CI pending) |
-| 2f | Ho-Lee fixed-maturity Euler drift convergence | Implemented (CI pending) |
-| 2g | Exact Ho-Lee pathwise numeraire and discounted-bond martingale audit | Implemented (CI pending) |
+| 2 | Analytical Gaussian bond-option reference | Implemented |
+| 2b | Forward-measure Monte Carlo statistical audit | Implemented |
+| 2c | Analytic parallel-forward DV01 and finite-difference audit | Implemented |
+| 2d | S-forward-measure forward-bond martingale audit | Implemented |
+| 2e | Risk-neutral terminal discount-factor/bond consistency audit | Implemented |
+| 2f | Ho-Lee fixed-maturity Euler drift convergence | Implemented |
+| 2g | Exact Ho-Lee pathwise numeraire and discounted-bond martingale audit | Implemented |
 | 2h | Multi-factor Euler-grid numeraire and joint time/maturity convergence | Planned |
-| 3 | Caplets, bond options, multi-curve conventions | Planned |
+| 3 | Caplets, bond options, swaptions and multi-curve conventions | Single-curve instruments implemented; multi-curve planned |
 | 4 | Literature review and reproducibility of published neural HJM baselines | Planned |
 | 5 | Neural pricing and Greeks, out-of-distribution stress tests | Planned |
 | 6 | Controlled improvements and research paper | Conditional on evidence |
@@ -78,7 +80,7 @@ See [research protocol](docs/research_protocol.md) for experiment controls.
 
 ## Limitations and integrity
 
-The simulator evolves forward rates on **fixed absolute maturity nodes**, not a fully implemented Musiela SPDE. It does not yet implement a multi-factor Euler-grid short-rate numeraire, pathwise Euler Monte Carlo bond-option valuation, hedge P&L, a PINN, or any arbitrage verification beyond the HJM drift formula. Analytical European zero-coupon bond-option pricing is implemented but CI verification is pending. No performance or novelty claims are made. Synthetic inputs are used; this is not investment advice.
+The simulator evolves forward rates on **fixed absolute maturity nodes**, not a fully implemented Musiela SPDE. It does not yet implement a multi-factor Euler-grid short-rate numeraire, pathwise Euler Monte Carlo bond-option valuation, hedge P&L, a PINN, or any arbitrage verification beyond the HJM drift formula. Analytical bond options and swaption benchmark tests passed in the 5 December 2026 CI run (47498195712). No performance or novelty claims are made. Synthetic inputs are used; this is not investment advice.
 
 ## Licence
 
@@ -95,8 +97,8 @@ including forward-starting contracts. Independent analytical tests are in
 See [curve risk validation](docs/curve_risk_validation.md) and
 [swap pricing validation](docs/swap_pricing_validation.md). These additions
 are deterministic reference calculations, **not** calibrated market pricing,
-HJM swaptions or neural-network results. Existing GitHub Actions is configured
-to execute the test suite; successful execution has not been verified here.
+HJM swaptions or neural-network results within those deterministic modules. Existing GitHub Actions is configured
+to execute the test suite; the 5 December 2026 baseline passed.
 
 ## Multi-factor Gaussian forward-bond benchmark
 
