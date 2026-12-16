@@ -53,3 +53,23 @@ def parallel_shift_pv01(maturities, zero_rates, cashflows, bump=1e-4):
     down = np.sum(c * discount_factors(t, z - bump))
     derivative = (up - down) / (2 * bump)
     return float(base), float(derivative * 1e-4)
+
+
+def nodewise_pv01(maturities, zero_rates, cashflows):
+    """Signed analytic PV sensitivity per +1bp at each cashflow zero-rate node.
+
+    Nodes are independent; no interpolation or market-quote recalibration.
+    Summing the sensitivities gives the infinitesimal parallel-shift PV01.
+    """
+    t = np.asarray(maturities, dtype=float)
+    z = np.asarray(zero_rates, dtype=float)
+    c = np.asarray(cashflows, dtype=float)
+    if t.ndim != 1 or not t.size or t.shape != z.shape or t.shape != c.shape:
+        raise ValueError("Require matching nonempty one-dimensional vectors")
+    if not np.all(np.isfinite(c)) or np.any(np.diff(t) <= 0):
+        raise ValueError("Require finite cashflows and strictly increasing nodes")
+    discounted = c * discount_factors(t, z)
+    sensitivities = -1e-4 * t * discounted
+    if not np.all(np.isfinite(discounted)) or not np.all(np.isfinite(sensitivities)):
+        raise ValueError("Nonfinite discounted cashflows or sensitivities")
+    return float(discounted.sum()), sensitivities
