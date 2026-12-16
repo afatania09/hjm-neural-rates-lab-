@@ -42,3 +42,29 @@ def test_bad_grid_rejected():
         instantaneous_forwards([0, 1, 1], [0.02, 0.03, 0.04])
     with pytest.raises(ValueError):
         discount_factors([-1], [0.02])
+
+
+def test_nodewise_pv01_reconciles():
+    from hjm_neural_rates_lab.curve_risk import nodewise_pv01
+
+    t = np.array([0., 1., 3., 7.])
+    z = np.array([0., -.01, .025, .04])
+    c = np.array([2., -5., 10., 100.])
+    pv, risk = nodewise_pv01(t, z, c)
+    bump = 1e-6
+    for i in range(len(t)):
+        shift = np.zeros_like(z)
+        shift[i] = bump
+        up = np.dot(c, np.exp(-t * (z + shift)))
+        down = np.dot(c, np.exp(-t * (z - shift)))
+        assert risk[i] == pytest.approx((up - down) / (2 * bump) * 1e-4, abs=1e-10)
+    base, parallel = parallel_shift_pv01(t, z, c, bump=bump)
+    assert pv == pytest.approx(base)
+    assert risk.sum() == pytest.approx(parallel, abs=1e-10)
+
+
+def test_nodewise_pv01_rejects_duplicate_nodes():
+    from hjm_neural_rates_lab.curve_risk import nodewise_pv01
+
+    with pytest.raises(ValueError):
+        nodewise_pv01([1, 1], [.02, .03], [10, 20])
