@@ -111,3 +111,7 @@ Run `python -m pytest -q tests/test_gaussian_factor_risk.py`. See
 [derivation and limitations](docs/gaussian_factor_martingale_audit.md).
 This does **not** yet complete Stage 2h: joint time/maturity Euler-grid
 convergence and pathwise multi-factor numeraire auditing remain outstanding.
+
+### Interpolated key-rate curve risk
+
+`interpolated_key_rate_pv01` in `curve_risk` computes signed analytic +1 bp key-rate sensitivities for cashflows between curve nodes using piecewise-linear continuously compounded zero rates. Each cashflow's derivative is apportioned to adjacent nodes according to its interpolation weights. The tests compare against independent central bumps, reconcile the bucket sum to parallel DV01, and verify agreement with the existing nodewise sensitivity at exact nodes. Run `python -m unittest discover -s tests -p test_interpolated_curve_risk.py` after package installation. No extrapolation or market-quote recalibration is assumed; this is a deterministic curve benchmark, not stochastic HJM hedge P&L or calibrated market risk.

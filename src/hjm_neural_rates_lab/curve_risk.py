@@ -73,3 +73,37 @@ def nodewise_pv01(maturities, zero_rates, cashflows):
     if not np.all(np.isfinite(discounted)) or not np.all(np.isfinite(sensitivities)):
         raise ValueError("Nonfinite discounted cashflows or sensitivities")
     return float(discounted.sum()), sensitivities
+
+
+def interpolated_key_rate_pv01(curve_maturities, zero_rates, cashflow_maturities, cashflows):
+    """Analytic signed key-rate PV01 using piecewise linear continuous zero rates.
+
+    Cashflow times need not coincide with curve nodes. Interpolation weights
+    distribute the infinitesimal sensitivity to the two adjacent key rates.
+    No extrapolation, curve bootstrapping or quote recalibration is assumed.
+    """
+    nodes, rates, times, amounts = (
+        np.asarray(v, dtype=float) for v in
+        (curve_maturities, zero_rates, cashflow_maturities, cashflows)
+    )
+    if (nodes.ndim != 1 or rates.shape != nodes.shape or nodes.size < 2
+            or times.ndim != 1 or amounts.shape != times.shape or not times.size
+            or not all(np.all(np.isfinite(v)) for v in (nodes,rates,times,amounts))):
+        raise ValueError("Require finite nonempty matched vectors and >=2 curve nodes")
+    if nodes[0] < 0 or np.any(np.diff(nodes) <= 0):
+        raise ValueError("Curve nodes must be nonnegative and strictly increasing")
+    if np.any(times < nodes[0]) or np.any(times > nodes[-1]):
+        raise ValueError("Cashflow maturities outside the curve are unsupported")
+    left=np.clip(np.searchsorted(nodes,times,side="right")-1,0,len(nodes)-2)
+    right=left+1
+    weight=(times-nodes[left])/(nodes[right]-nodes[left])
+    interpolated=(1-weight)*rates[left]+weight*rates[right]
+    discounted=amounts*discount_factors(times,interpolated)
+    delta=-1e-4*times*discounted
+    bucket=np.zeros_like(nodes)
+    np.add.at(bucket,left,(1-weight)*delta)
+    np.add.at(bucket,right,weight*delta)
+    pv=float(discounted.sum())
+    if not np.isfinite(pv) or not np.all(np.isfinite(bucket)):
+        raise ValueError("Nonfinite interpolated PV or sensitivity")
+    return pv,bucket
